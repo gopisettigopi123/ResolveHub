@@ -71,3 +71,22 @@ To serve the production build, run `npm run build` and `npm start` with `NODE_EN
 ## Code0 development experience
 
 No Code0 activities have been verified or recorded. The assessment requires **3–5 real activities**, so this section must be completed before submission. See the [Code0 activity log](docs/code0-activity.md) for a short template and candidate tasks. Do not count work done by other tools as Code0 usage.
+
+1.Explain what happens from clicking Sign in to restoring the session on refresh. Show where the role comes from. Don’t change files.”
+->Clicking Sign in submits the email and password from AuthPage to signIn() in client/src/auth/session.jsx. That posts to /api/v1/auth/login. The server validates the input, looks up the user, and checks the password hash. On success, it sets a signed session cookie and returns the user profile. The client stores that profile in React memory and navigates to /.
+
+The cookie is HttpOnly, SameSite=Strict, and valid for two hours; production also marks it Secure. The JWT contains the user ID, not the role. On refresh, React memory is reset, so SessionProvider calls /api/v1/auth/me. The browser sends the cookie; the server verifies it, loads the user by ID from the database, and returns a fresh profile. Once loading finishes, the app renders the session; if the session is invalid or expired, the user remains signed out and protected pages redirect to /login.
+
+Role source: server/src/models/user.js defines the persisted role (user or admin, defaulting to user). Registration always creates a user; server/scripts/create-admin.js creates an admin. The role is returned in the profile and reloaded from the database on /auth/me, rather than trusted from the JWT.
+
+2.“Trace the backend checks for reading and editing a ticket. What should happen if a second requester opens someone else’s ticket?”
+
+
+-->Editing a ticket: PATCH /tickets/:id checks the If-Match version header and validates the body, then calls the same scoped get() before applying role and status rules. So, with a valid header and body, a second requester trying to edit someone else’s ticket also gets 404, not a permission response. Missing or malformed version headers, or invalid bodies, can be rejected earlier with 428 or 400. For tickets they can access, requesters can edit details only while the ticket is open; the server rejects disallowed changes with 403. The client also hides edit controls when not allowed, but the server enforces access.
+
+In practice, another requester won’t see the ticket in their list. If they open its URL directly, the detail page shows the “Ticket not found” error and a retry option. The tests explicitly cover another user receiving 404 on a ticket read; the edit behavior follows from the same scoped lookup. No files were changed.
+
+3.Suggest two edge cases for ticket search and filters, with steps and expected results. Don’t change files.”
+
+-->Treat search punctuation literally: Create a ticket titled VPN [west] issue, then search for [west]. Expected: It matches the literal text, not tickets whose titles happen to contain one of the characters w, e, s, or t. This exercises the search escaping in server/src/services/tickets.js.
+Combine search with requester scoping: As one requester, search and filter for a known ticket belonging to another requester—for example, query its title with status=open. Expected: No results and pagination.total is 0; search and filters must not reveal tickets outside the requester’s scope.
