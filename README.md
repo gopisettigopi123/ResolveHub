@@ -13,6 +13,10 @@ ResolveHub is an IT help desk for reporting and tracking workplace IT issues. Em
 ## Demo
 
 The screenshots use synthetic tickets and accounts.
+![alt text](image.png)
+![alt text](image-1.png)
+![alt text](image-2.png)
+![alt text](image-3.png)
 
 | Desktop dashboard | Mobile ticket queue |
 | --- | --- |
